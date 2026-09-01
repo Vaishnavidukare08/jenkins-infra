@@ -20,6 +20,8 @@ pipeline {
         booleanParam(defaultValue: false, name: 'RunCoE2e', description: 'Select if you want to run Compliance operator e2e tests. E2e runs after cluster Deployed')
         booleanParam(defaultValue: false, name: 'RunFioE2e', description: 'Select if you want to run Fio operator e2e tests. E2e runs after cluster Deployed')
         booleanParam(defaultValue: false, name: 'InstallLSO', description: 'Install Local Storage Operator')
+        booleanParam(defaultValue: false, name: 'InstallNFD', description: 'Install Node Feature Discovery operator')
+        string(defaultValue: '', description: 'Enter index image for installing NFD', name: 'IndexImageNFD')
         string(defaultValue: '', description: 'Enter index image for installing LSO', name: 'IndexImageLSO')
         string(defaultValue: '', description: 'Enter index image if you want to run the CO e2e', name: 'IndexImageCo')
         string(defaultValue: '', description: 'Enter index image if you want to run the FIO e2e', name: 'IndexImagefio')
@@ -70,7 +72,9 @@ pipeline {
         //LSO 
         ENABLE_LSO_INSTALL = "${params.InstallLSO}"
         LSO_CATALOGSOURCE_IMAGE = "${params.IndexImageLSO}"
-
+        //NFD
+        ENABLE_NFD_INSTALL= "${params.InstallNFD}"
+        NFD_CATALOGSOURCE_IMAGE= "${params.IndexImageNFD}"
         //Parameters
         REDHAT_RELEASE="${params.RedHatRelease}"
         OCP_RELEASE="${params.Release}"
@@ -317,6 +321,26 @@ pipeline {
                             }
                             catch(err) {
                                 echo 'LSO operator installation failed!'
+                                failedStages.add(env.STAGE_NAME)
+                                throw err
+                            }
+                        }
+                    }
+                }
+                stage('Install NFD'){
+                    when { expression { return env.ENABLE_NFD_INSTALL == "true"; } }
+                    steps {
+                        script {
+                            ansiColor('xterm') {
+                            echo ""
+                            }
+                            try {
+                                sh '''
+                                    cd ${WORKSPACE} && chmod +x ./scripts/operator/nfd_operator.sh && ./scripts/operator/nfd_operator.sh
+                                '''
+                            }
+                            catch(err) {
+                                echo 'NFD operator installation failed!'
                                 failedStages.add(env.STAGE_NAME)
                                 throw err
                             }
